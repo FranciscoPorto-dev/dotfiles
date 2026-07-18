@@ -1,0 +1,1 @@
+/nix/store/2d70k98sy78h0fxd8fybvqjjb53dlfi6-home-manager-files/.config/fish/functions/fish_greeting.fish

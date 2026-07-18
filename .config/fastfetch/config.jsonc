@@ -1,0 +1,50 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "builtin",
+    "source": "NixOS_small",
+    "color": {
+      "1": "white",
+      "2": "white"
+    },
+  },
+  "display": {
+    "color": {
+      "keys": "white",
+      "title": "white",
+      "separator": "white",
+      "output": "white"
+    }
+  },
+  "modules": [
+    {
+      "type": "os",
+      "key": "  ",
+    },
+    {
+      "type": "kernel",
+      "key": "  ",
+      "format": "{1} {2}",
+    },
+    {
+      "type": "cpu",
+      "key": "  󰻠",
+    },
+    {
+      "type": "gpu",
+      "key": "  󰍛",
+    },
+    {
+      "type": "memory",
+      "key": "  󰍛",
+    },
+    {
+      "type": "wm",
+      "key": "  ",
+    },
+    {
+      "type": "shell",
+      "key": "  ",
+    },
+  ],
+}
