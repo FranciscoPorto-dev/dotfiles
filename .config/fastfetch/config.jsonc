@@ -1,50 +1,18 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
-  "logo": {
-    "type": "builtin",
-    "source": "NixOS_small",
-    "color": {
-      "1": "white",
-      "2": "white"
-    },
-  },
-  "display": {
-    "color": {
-      "keys": "white",
-      "title": "white",
-      "separator": "white",
-      "output": "white"
-    }
-  },
+  "logo": { "source": "nixos_old_small", "padding": { "top": 1, "right": 3 } },
+  "display": { "separator": "  ", "color": { "keys": "blue" } },
   "modules": [
-    {
-      "type": "os",
-      "key": "  ",
-    },
-    {
-      "type": "kernel",
-      "key": "  ",
-      "format": "{1} {2}",
-    },
-    {
-      "type": "cpu",
-      "key": "  󰻠",
-    },
-    {
-      "type": "gpu",
-      "key": "  󰍛",
-    },
-    {
-      "type": "memory",
-      "key": "  󰍛",
-    },
-    {
-      "type": "wm",
-      "key": "  ",
-    },
-    {
-      "type": "shell",
-      "key": "  ",
-    },
-  ],
+    "break",
+    { "type": "os",       "key": "os  ", "format": "{name}" },
+    { "type": "kernel",   "key": "ker " },
+    { "type": "wm",       "key": "wm  ", "format": "{pretty-name}" },
+    { "type": "shell",    "key": "sh  ", "format": "{pretty-name}" },
+    { "type": "terminal", "key": "term", "format": "{pretty-name}" },
+    { "type": "cpu",      "key": "cpu ", "format": "{name}" },
+    { "type": "gpu",      "key": "gpu ", "format": "{name}" },
+    { "type": "memory",   "key": "mem ", "format": "{used} / {total}" },
+    "break",
+    "colors"
+  ]
 }

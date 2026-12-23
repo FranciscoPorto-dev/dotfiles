@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Background daemon: notify when CPU/GPU run hot. Re-alerts at most every 5 min per sensor,
+# and sends an "ok again" note once it drops 10°C below the limit.
+CPU_MAX=${CPU_MAX:-85}; GPU_MAX=${GPU_MAX:-80}; COOLDOWN=300
+declare -A last=([cpu]=0 [gpu]=0) hot=([cpu]=0 [gpu]=0)
+check() { # name value limit
+  local n=$1 v=$2 lim=$3 now=$(date +%s)
+  [[ $v =~ ^[0-9]+$ ]] || return
+  if (( v >= lim )); then
+    if (( now - last[$n] >= COOLDOWN )); then
+      notify-send -u critical -a temp-watch -h string:x-dunst-stack-tag:temp-$n \
+        "${n^^} is hot: ${v}°C" "Limit is ${lim}°C"
+      last[$n]=$now
+    fi
+    hot[$n]=1
+  elif (( hot[$n] && v <= lim - 10 )); then
+    notify-send -a temp-watch -h string:x-dunst-stack-tag:temp-$n "${n^^} cooled down: ${v}°C"
+    hot[$n]=0
+  fi
+}
+while :; do
+  read -r gpu cpu _ < <(~/.local/bin/sysstats)
+  check cpu "$cpu" "$CPU_MAX"; check gpu "$gpu" "$GPU_MAX"
+  sleep 10
+done

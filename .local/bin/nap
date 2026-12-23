@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# MacBook-style "sleep" that keeps the PC online (Tailscale/rex/ssh keep working).
+# Locks with a black (no-video) lock screen, freezes Wallpaper Engine, turns monitors off.
+# Any key/mouse wakes the monitors instantly; unlocking resumes the wallpaper.
+# Real suspend kills the network, so this replaces "Suspend" in the power menu.
+pgrep -f '^qs -c lock' >/dev/null && { niri msg action power-off-monitors; exit 0; }
+
+# Freeze the animated wallpaper (0% CPU/GPU while asleep)
+pids=$(pgrep -f 'linux-wallpaperengine|mpvpaper')
+[ -n "$pids" ] && kill -STOP $pids
+
+# Black lock screen (no screensaver video decoding in the background)
+( LOCK_PAM="$([ -f /etc/pam.d/qslock ] && echo qslock || echo swaylock)" LOCK_VIDEO="" LOCK_GRACE=0 qs -c lock \
+    || "$HOME/.local/bin/lockscreen-static"
+  [ -n "$pids" ] && kill -CONT $pids
+) &
+
+sleep 1.5
+niri msg action power-off-monitors
+wait

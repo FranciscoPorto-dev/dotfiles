@@ -14,6 +14,6 @@ return {
       -- insert_at_start = true,
       -- …etc.
     },
-    version = "^1.0.0", -- optional: only update when a new 1.x version is released
+    -- unpinned: the Neovim 0.13 fix is newer than the last 1.x release
   },
 }

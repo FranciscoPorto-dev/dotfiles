@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily iCloud sign-in check
+
+[Timer]
+OnStartupSec=5min
+OnUnitActiveSec=1d
+
+[Install]
+WantedBy=timers.target

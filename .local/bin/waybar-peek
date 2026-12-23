@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+# OLED-friendly Waybar: the bar stays hidden and peeks in for a few seconds
+# whenever the workspace changes. This script owns the waybar process so it
+# always knows whether the bar is shown (SIGUSR1 to waybar toggles it).
+#   waybar-peek          run the daemon (started by niri at login)
+#   waybar-peek --show   peek the bar now (e.g. from a keybind)
+#   waybar-peek --reload reload waybar styles (use this, not SIGUSR2 to waybar directly)
+import json, os, select, signal, subprocess, sys, time
+
+SHOW_SECONDS = 2.5
+PIDFILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "waybar-peek.pid")
+
+if sys.argv[1:] in (["--show"], ["--reload"]):
+    sig = signal.SIGUSR1 if sys.argv[1] == "--show" else signal.SIGHUP
+    try:
+        os.kill(int(open(PIDFILE).read()), sig)
+    except (OSError, ValueError):
+        sys.exit("waybar-peek daemon not running")
+    sys.exit(0)
+
+subprocess.run(["pkill", "-x", "waybar"])           # we own the bar from here on
+open(PIDFILE, "w").write(str(os.getpid()))
+
+bar = None
+visible = False      # config.jsonc has "start_hidden": true
+deadline = 0.0
+
+def start_bar():
+    global bar, visible
+    m = os.path.expanduser("~/.config/waybar/modes/peek/")
+    bar = subprocess.Popen(["waybar", "-c", m + "config.jsonc", "-s", m + "style.css"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    visible = False
+
+def set_visible(want):
+    global visible
+    if want != visible and bar and bar.poll() is None:
+        bar.send_signal(signal.SIGUSR1)
+        visible = want
+
+def peek(*_):
+    global deadline
+    deadline = time.monotonic() + SHOW_SECONDS
+    set_visible(True)
+
+def reload_bar(*_):
+    # waybar's SIGUSR2 reload re-applies start_hidden, so the bar comes back hidden
+    global visible, deadline
+    if bar and bar.poll() is None:
+        bar.send_signal(signal.SIGUSR2)
+    visible, deadline = False, 0.0
+
+signal.signal(signal.SIGUSR1, peek)
+signal.signal(signal.SIGHUP, reload_bar)
+signal.signal(signal.SIGTERM, lambda *_: (bar and bar.terminate(), sys.exit(0)))
+
+start_bar()
+events = subprocess.Popen(["niri", "msg", "-j", "event-stream"], stdout=subprocess.PIPE, text=True)
+first = True
+while True:
+    if bar.poll() is not None:          # waybar crashed or was killed: bring it back hidden
+        time.sleep(1); start_bar()
+    timeout = max(0.0, deadline - time.monotonic()) if visible else 1.0
+    try:
+        ready, _, _ = select.select([events.stdout], [], [], timeout)
+    except InterruptedError:
+        continue
+    if ready:
+        line = events.stdout.readline()
+        if not line:
+            sys.exit("niri event stream closed")
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        if "WorkspaceActivated" in ev:
+            peek()
+        elif "WorkspacesChanged" in ev and first:
+            first = False                   # initial state dump, not a switch
+    if visible and time.monotonic() >= deadline:
+        set_visible(False)

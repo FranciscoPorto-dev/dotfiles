@@ -32,7 +32,8 @@ return {
         "xcode",
         "shadow",
         "monochrome",
-        "marduk"
+        "marduk",
+        "pywal16"
       },
       livePreview = true,
     })

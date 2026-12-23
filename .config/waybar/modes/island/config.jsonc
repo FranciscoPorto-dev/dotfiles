@@ -1,0 +1,23 @@
+// Dynamic island: one small pill at the top center, inside the gap above windows.
+// Content comes from island.py (compact dots + time; expands on workspace/track change; click = stats).
+// Switch bar styles with:  bar-mode island | peek
+{
+  "layer": "top",
+  "position": "top",
+  "height": 23,
+  "margin-top": 7,   // 7 + 23 = 30 = niri top strut (10) + gap (20): fits above windows
+  "exclusive": false,
+  "spacing": 0,
+  "modules-left": [],
+  "modules-center": ["custom/island"],
+  "modules-right": [],
+  "custom/island": {
+    "exec": "~/.config/waybar/modes/island/island.py",
+    "return-type": "json",
+    "escape": false,
+    "on-click": "kill -USR1 $(cat $XDG_RUNTIME_DIR/waybar-island.pid)",
+    "on-click-right": "playerctl play-pause",
+    "on-scroll-up": "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
+    "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
+  }
+}

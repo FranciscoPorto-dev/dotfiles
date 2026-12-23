@@ -3,3 +3,7 @@ gitignore
 ._*
 .DS_Store
 ._.DS_Store
+
+*.bak*
+.DS_Store
+__pycache__/

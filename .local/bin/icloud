@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# iCloud Drive at ~/iCloud through rclone.
+#   icloud setup    sign in and start    icloud reauth   sign in again (Apple asks about every 30 days)
+#   icloud status | stop | start | check
+set -euo pipefail
+RC=${RCLONE:-rclone}; NAME=${ICLOUD_KEY:-rclone-config}; UNIT=icloud-drive
+export RCLONE_CONFIG=${RCLONE_CONFIG:-$HOME/.config/rclone/rclone.conf}
+export RCLONE_PASSWORD_COMMAND="secret-tool lookup app $NAME"
+command -v "$RC" >/dev/null || { echo "rclone is not installed. Run: sudo pacman -S rclone"; exit 1; }
+
+encrypt() {   # rclone only scrambles passwords: encrypt the config with a random key kept in the login keyring
+    secret-tool lookup app "$NAME" >/dev/null ||
+        head -c 32 /dev/urandom | base64 | tr -d '\n' | secret-tool store --label="rclone config key" app "$NAME"
+    "$RC" config encryption set
+    grep -q '^RCLONE_ENCRYPT_V' "$RCLONE_CONFIG" || { echo "the config was not encrypted"; return 1; }
+}
+signin() {   # Apple sometimes refuses the first step (-900007), before any password check, and accepts a repeat. At most 3 tries.
+    local log try; log=$(mktemp)
+    for try in 1 2 3; do
+        if "$RC" config reconnect icloud: 2> >(tee "$log" >&2); then
+            rm -f "$log"; return 0
+        fi
+        sleep 0.5
+        grep -q -- '-900007' "$log" || { rm -f "$log"; return 1; }
+        [ $try = 3 ] || { echo "Apple refused the first step (this is common right now). Trying again, $((try + 1)) of 3..."; sleep "${ICLOUD_WAIT:-8}"; }
+    done
+    rm -f "$log"
+    echo "Apple refused 3 times. Your password was not the problem. Wait a few hours before trying again: more tries now can get you blocked for longer."
+    return 1
+}
+case "${1:-}" in
+setup)
+    [ -e "$RCLONE_CONFIG" ] && { echo "Already set up. To sign in again: icloud reauth"; exit 1; }
+    umask 077; mkdir -p "$(dirname "$RCLONE_CONFIG")" "$HOME/iCloud"
+    echo "Use your Apple Account email and its normal password. A 6-digit code from your iPhone or Mac comes next."
+    read -rp "Email: " id; read -rsp "Password (hidden): " pw; echo
+    trap 'rm -f "$RCLONE_CONFIG"; echo "Setup did not finish; nothing was kept. Run icloud setup to try again."' EXIT
+    printf '[icloud]\ntype = iclouddrive\nservice = drive\napple_id = %s\npassword = %s\n' \
+        "$id" "$(printf '%s' "$pw" | RCLONE_PASSWORD_COMMAND= "$RC" obscure -)" > "$RCLONE_CONFIG"
+    unset pw; encrypt
+    signin
+    "$RC" lsd icloud: --max-depth 1
+    trap - EXIT
+    systemctl --user daemon-reload; systemctl --user enable --now $UNIT.service $UNIT-check.timer
+    echo "Done: your iCloud Drive is in ~/iCloud" ;;
+reauth) signin && systemctl --user restart $UNIT && echo "Signed in again" ;;
+check)
+    timeout 60 "$RC" lsd icloud: --max-depth 1 --retries 1 >/dev/null 2>&1 && { echo ok; exit 0; }
+    curl -sI -m 10 -o /dev/null https://www.icloud.com || { echo offline; exit 0; }
+    # the button opens a terminal that asks only for the code; without a click the reminder comes back tomorrow
+    act=$(timeout 6h notify-send -u critical -a iCloud -A signin="Sign in" "iCloud needs you to sign in" "Have your iPhone ready for the 6-digit code, or run: icloud reauth" || true)
+    [ "$act" = signin ] && niri msg action spawn -- ghostty -e "$HOME/.local/bin/icloud" reauth-window
+    echo "sign-in needed"; exit 1 ;;
+reauth-window) "$0" reauth || true; read -rp "Press Enter to close " _ ;;
+start|stop) systemctl --user "$1" $UNIT ;;
+status) systemctl --user --no-pager status $UNIT ;;
+*) sed -n '2,4s/^# \{0,1\}//p' "$0" ;;
+esac

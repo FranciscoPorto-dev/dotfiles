@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Super+Alt+L: lock with the video screensaver (falls back to plain swaylock)
+exec "$HOME/.local/bin/screensaver" "$@"

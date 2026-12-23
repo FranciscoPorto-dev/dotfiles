@@ -9,12 +9,17 @@ return {
   {
     "williamboman/mason-lspconfig.nvim",
     lazy = false,
+    dependencies = { "williamboman/mason.nvim", "neovim/nvim-lspconfig" },
     opts = {
+      -- stylua already runs through none-ls
+      automatic_enable = { exclude = { "stylua" } },
       ensure_installed = {
-        "cmake",
+        "clangd",
+        "neocmake",
         "cssls",
         "emmet_ls",
         "eslint",
+        "harper_ls",
         "html",
         "intelephense",
         "lua_ls",
@@ -24,61 +29,22 @@ return {
         "tailwindcss",
         "ts_ls",
       },
-      auto_install = true,
     },
   },
   {
     "neovim/nvim-lspconfig",
     lazy = false,
+    dependencies = { "hrsh7th/cmp-nvim-lsp" },
     config = function()
-      local capabilities = require("cmp_nvim_lsp").default_capabilities()
+      -- mason-lspconfig enables every server it installs, so only shared settings go here
+      vim.lsp.config("*", {
+        capabilities = require("cmp_nvim_lsp").default_capabilities(),
+      })
 
-      local lspconfig = require("lspconfig")
-      lspconfig.ts_ls.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.solargraph.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.html.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.lua_ls.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.emmet_ls.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.cssls.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.eslint.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.tailwindcss.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.rust_analyzer.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.slint_lsp.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.pylsp.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.clangd.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.intelephense.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.cmake.setup({
-        capabilities = capabilities,
-      })
-      lspconfig.harper_ls.setup({
-        capabilities = capabilities,
-      })
+      -- not managed by mason
+      if vim.fn.executable("solargraph") == 1 then
+        vim.lsp.enable("solargraph")
+      end
 
       vim.keymap.set("n", "K", vim.lsp.buf.hover, {})
       vim.keymap.set("n", "<leader>gd", vim.lsp.buf.definition, {})

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Open URLs in the already-running Seafari window (new tab) instead of a new instance.
+# The packaged /usr/bin/seafari launches with -no-remote, which makes Firefox refuse
+# links from other apps. We run a copy of it without that flag, regenerated each launch
+# so Seafari updates are picked up automatically.
+PROFILE="${SEAFARI_PROFILE:-$HOME/.mozilla/seafari-profile}"
+LIB=/usr/lib/seafari
+
+if pgrep -f "seafari/firefox.*--profile $PROFILE" >/dev/null; then
+  # Running: hand the URL to it (Firefox remoting, matched by profile)
+  exec "$LIB/firefox" --name seafari --class seafari --profile "$PROFILE" "$@"
+fi
+
+# Session restore: Seafari hard-forces browser.startup.page=1 (launcher user.js,
+# seafari.cfg and a locked policy), so "Open previous windows and tabs" never sticks.
+# resume_session_once isn't touched by Seafari: re-arm it before every launch so the
+# previous session is always restored.
+USER_JS="$PROFILE/user.js"
+if [ -f "$USER_JS" ]; then
+  sed -i '/browser.sessionstore.resume_session_once/d' "$USER_JS"
+  echo 'user_pref("browser.sessionstore.resume_session_once", true);' >> "$USER_JS"
+fi
+
+RUNDIR="${XDG_RUNTIME_DIR:-/tmp}"
+sed 's/ -no-remote//' /usr/bin/seafari > "$RUNDIR/seafari-remote.sh"
+exec bash "$RUNDIR/seafari-remote.sh" "$@"

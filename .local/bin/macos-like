@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# macos-like: https://github.com/Scrimas/MacOS-Like with its Python library (Pillow) in ~/.local/share/macos-like-venv
+# After installing apps: macos-like refresh   (then restart MacShell so it sees the new icons)
+export PATH="$HOME/.local/share/macos-like-venv/bin:$PATH"
+exec "$HOME/.local/share/macos-like/install.sh" "$@"

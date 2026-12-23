@@ -1,0 +1,45 @@
+// BreadOnPenguins' dwm bar (dwm + dwmblocks), recreated for niri.
+// Source: github.com/BreadOnPenguins/dwm config.def.h + scripts/statusbar/*
+// Flat color0 bar, color4 text, unselected tags dimmed to color8, vacant tags hidden.
+{
+  "layer": "top",
+  "position": "top",
+  "height": 41,
+  "start_hidden": true,   // OLED: shown only on workspace change (~/.local/bin/waybar-peek); pushes windows down while shown
+  "spacing": 0,
+  "modules-left": ["niri/workspaces", "niri/window"],
+  "modules-right": ["custom/music", "custom/stats", "custom/sep#2", "custom/disk", "custom/sep#3", "custom/date", "tray"],
+
+  // dwmblocks delimiter " | " in a dim color, as in bread_dwm.png
+  "custom/sep#2": { "format": "|", "tooltip": false },
+  "custom/sep#3": { "format": "|", "tooltip": false },
+
+  "niri/workspaces": { "format": "{index}", "all-outputs": false },
+  "niri/window": { "format": "{title}", "max-length": 120, "separate-outputs": true },
+
+  "custom/music": {
+    "exec": "playerctl -F metadata --format '{{ status }}|{{ trunc(artist,17) }} - {{ trunc(title,17) }}' 2>/dev/null | sed -u -e \"s/^Playing|/<span font_family='Hack Nerd Font Mono'>\\xef\\x80\\x81<\\/span> /\" -e 's/^Paused|/❚❚ /' -e 's/^Stopped|.*//' -e \"/./s/$/  <span fgalpha='45%'>|<\\/span>/\"",
+    "escape": false,
+    "on-click": "playerctl play-pause",
+    "on-click-right": "pavucontrol",
+    "on-scroll-up": "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 10%+",
+    "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%-"
+  },
+  "custom/stats": {
+    "exec": "~/.config/waybar/scripts/systemstats",
+    "interval": 5,
+    "escape": false,
+    "on-click": "ghostty -e htop"
+  },
+  "custom/disk": {
+    "exec": "df -h / | awk 'NR==2 {print \"<span font_family=\\\"Hack Nerd Font Mono\\\">󰣇</span> \" $5}'",
+    "interval": 60,
+    "escape": false,
+    "on-click": "notify-send -t 15000 Disks \"$(df -h -x tmpfs -x devtmpfs -x efivarfs --output=target,used,size,pcent)\""
+  },
+  "custom/date": {
+    "exec": "LC_TIME=en_US.UTF-8 date '+%A, %B %e  %-I:%M%P'",
+    "interval": 30
+  },
+  "tray": { "spacing": 7, "icon-size": 16 }
+}

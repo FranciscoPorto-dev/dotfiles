@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Static lock screen themed with pywal colors. Password required (restored 2026-12-01).
+c="$HOME/.cache/wal/colors.json"
+if [ -f "$c" ]; then
+  bg=$(jq -r .special.background "$c" | tr -d '#'); fg=$(jq -r .special.foreground "$c" | tr -d '#')
+  ac=$(jq -r .colors.color1 "$c" | tr -d '#')
+else bg=111111; fg=dddddd; ac=888888; fi
+img="$HOME/.cache/wallpaper-frame.png"
+args=(); [ -f "$img" ] && args=(-i "$img" -s fill)
+exec swaylock-plugin -f "${args[@]}" -c "$bg" \
+  --inside-color "${bg}cc" --ring-color "$ac" --key-hl-color "$fg" --text-color "$fg" \
+  --line-color 00000000 --separator-color 00000000 --indicator-radius 80

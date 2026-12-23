@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# Animated wallpaper (mpvpaper) + pywal colors from the video.
+#   wallpaper <file>     set a video/image as wallpaper
+#   wallpaper --pick     fuzzel picker: LIVE (~/Videos/Wallpapers) and STATIC (~/Pictures/Wallpapers) sections
+#   wallpaper --restore  re-apply the last one (used at login)
+DIR="$HOME/Videos/Wallpapers"
+STATE="$HOME/.cache/current-wallpaper"
+FRAME="$HOME/.cache/wallpaper-frame.png"
+THUMBS="$HOME/.cache/wallpaper-thumbs"
+
+VIDEO_RE='.*\.(mp4|mkv|webm|gif|mov)$'
+IMAGE_RE='.*\.(png|jpe?g|webp)$'
+SDIR="$HOME/Pictures/Wallpapers"   # static wallpapers (images in $DIR count too)
+WE="${WE:-$HOME/.local/share/Steam/steamapps/workshop/content/431960}"   # Wallpaper Engine workshop
+WEDEF="$HOME/.local/share/Steam/steamapps/common/wallpaper_engine/projects/defaultprojects"   # built-in wallpapers
+wedir() { if [ -d "$WE/$1" ]; then printf '%s' "$WE/$1"; else printf '%s' "$WEDEF/$1"; fi; }  # we:<id> -> folder
+
+weinfo() {  # project.json -> "preview<TAB>title" (tolerant of sloppy workshop JSON)
+  python3 -c 'import json,sys
+try: j=json.loads(open(sys.argv[1],encoding="utf-8-sig",errors="replace").read(),strict=False)
+except Exception: j={}
+cl=lambda v:" ".join(str(v or "").split())
+print(cl(j.get("preview")) or "preview.jpg", cl(j.get("title")) or (sys.argv[2] if len(sys.argv)>2 else ""), sep="\t")' "$@"
+}
+
+thumb() {  # cached preview for the picker
+  local t="$THUMBS/$(printf '%s' "$1" | md5sum | cut -c1-16).png"
+  [ -f "$t" ] || ffmpeg -loglevel error -y -ss 2 -i "$1" -frames:v 1 -vf scale=160:-1 "$t" 2>/dev/null \
+              || ffmpeg -loglevel error -y -i "$1" -frames:v 1 -vf scale=160:-1 "$t" 2>/dev/null
+  printf '%s' "$t"
+}
+
+case "${1:-}" in
+  --list)  # for the Quickshell picker: "live|static<TAB>path<TAB>thumb" per line
+    mkdir -p "$DIR" "$SDIR" "$THUMBS"
+    big() { printf '%s/lg-%s.jpg' "$THUMBS" "$(printf '%s' "$1" | md5sum | cut -c1-16)"; }
+    export -f big; export THUMBS
+    { find "$DIR" -maxdepth 2 -type f -regextype posix-extended -iregex "$VIDEO_RE"
+      find "$SDIR" "$DIR" -maxdepth 2 -type f -regextype posix-extended -iregex "$IMAGE_RE"; } |
+      while IFS= read -r f; do t=$(big "$f"); [ -s "$t" ] || printf '%s\0' "$f"; done |
+      xargs -0 -r -P8 -I{} bash -c 't=$(big "$1")
+        ffmpeg -loglevel error -y -ss 2 -i "$1" -frames:v 1 -vf "scale=640:360:force_original_aspect_ratio=increase,crop=640:360" -q:v 3 "$t" 2>/dev/null ||
+        ffmpeg -loglevel error -y -i "$1" -frames:v 1 -vf "scale=640:360:force_original_aspect_ratio=increase,crop=640:360" -q:v 3 "$t"' _ {}
+    find "$DIR" -maxdepth 2 -type f -regextype posix-extended -iregex "$VIDEO_RE" | sort |
+      while IFS= read -r f; do printf 'live\t%s\t%s\n' "$f" "$(big "$f")"; done
+    find "$SDIR" "$DIR" -maxdepth 2 -type f -regextype posix-extended -iregex "$IMAGE_RE" | sort |
+      while IFS= read -r f; do printf 'static\t%s\t%s\n' "$f" "$(big "$f")"; done
+    # Wallpaper Engine workshop items: "engine<TAB>we:<id><TAB>thumb<TAB>title"
+    # one python pass over all items: "id<TAB>preview<TAB>title"
+    python3 -I -c 'import json,sys,os
+d=sys.argv[1]
+cl=lambda v:" ".join(str(v or "").split())
+for d in sys.argv[1:]:
+ if not os.path.isdir(d): continue
+ for i in sorted(os.listdir(d)):
+  f=os.path.join(d,i,"project.json")
+  if not os.path.isfile(f): continue
+  try: j=json.loads(open(f,encoding="utf-8-sig",errors="replace").read(),strict=False)
+  except Exception: j={}
+  if not isinstance(j,dict): j={}
+  print(i, os.path.join(d,i), cl(j.get("preview")) or "preview.jpg", cl(j.get("title")) or i, sep="\t")' "$WE" "$WEDEF" 2>/dev/null |
+    while IFS=$'\t' read -r id dir prev ttl; do
+      t=$(big "we:$id")
+      [ -s "$t" ] || ffmpeg -loglevel error -y -i "$dir/$prev" -frames:v 1 \
+        -vf "scale=640:360:force_original_aspect_ratio=increase,crop=640:360" -q:v 3 "$t" 2>/dev/null
+      printf 'engine\twe:%s\t%s\t%s\n' "$id" "$t" "$ttl"
+    done
+    exit 0 ;;
+  --pick)  # Quickshell grid picker; falls back to the fuzzel menu
+    if command -v qs >/dev/null && [ -f "$HOME/.config/quickshell/wallpicker/shell.qml" ]; then
+      pkill -f '^qs -c wallpicker' && exit 0   # pressing the key again closes it
+      exec qs -c wallpicker
+    fi
+    exec "$0" --pick-fuzzel ;;
+  --pick-fuzzel)
+    mkdir -p "$DIR" "$SDIR" "$THUMBS"
+    mapfile -t live   < <(find "$DIR" -maxdepth 2 -type f -regextype posix-extended -iregex "$VIDEO_RE" | sort)
+    mapfile -t static < <(find "$SDIR" "$DIR" -maxdepth 2 -type f -regextype posix-extended -iregex "$IMAGE_RE" | sort)
+    if [ $(( ${#live[@]} + ${#static[@]} )) -eq 0 ]; then
+      notify-send "wallpaper" "No wallpapers yet. Videos → ~/Videos/Wallpapers, images → ~/Pictures/Wallpapers"
+      exit 0
+    fi
+    # Two folder rows, collapsed; picking one opens it (and closes the other)
+    open=""; sel=0
+    while :; do
+      rows=(); icons=(); paths=(); hdr=()
+      for sec in live static; do
+        if [ $sec = live ]; then n=${#live[@]}; label="Live"; else n=${#static[@]}; label="Static"; fi
+        if [ "$open" = $sec ]; then g="󰝰"; else g="󰉋"; fi
+        rows+=("$g  $label  ·  $n"); icons+=(""); paths+=(""); hdr+=("$sec")
+        [ "$open" = $sec ] || continue
+        if [ $sec = live ]; then list=("${live[@]}"); else list=("${static[@]}"); fi
+        [ $n -eq 0 ] && { rows+=("     (empty — drop images in ~/Pictures/Wallpapers)"); icons+=(""); paths+=(""); hdr+=(""); }
+        for f in "${list[@]}"; do
+          rows+=("$(basename "$f")"); icons+=("$(thumb "$f")"); paths+=("$f"); hdr+=("")
+        done
+      done
+      # icons are added by printf: bash strings can't hold the \0 fuzzel needs
+      i=$(for k in "${!rows[@]}"; do
+            if [ -n "${icons[$k]}" ]; then printf '%s\0icon\x1f%s\n' "${rows[$k]}" "${icons[$k]}"
+            else printf '%s\n' "${rows[$k]}"; fi
+          done | fuzzel --dmenu --index --select-index "$sel" --prompt 'wallpaper › ' \
+                 --lines 10 --line-height 48 --width 50) || exit 0
+      file=${paths[$i]}
+      [ -n "$file" ] && break
+      h=${hdr[$i]}
+      [ -z "$h" ] && { sel=$i; continue; }          # "(empty)" row: ignore
+      if [ "$open" = "$h" ]; then open=""; else open=$h; fi
+      sel=$([ "$h" = static ] && [ "$open" != live ] && echo 1 || echo 0)
+      [ "$h" = static ] && [ "$open" = live ] && sel=$(( ${#live[@]} + 1 ))
+    done ;;
+  --restore) [ -f "$STATE" ] && file=$(cat "$STATE") || exit 0 ;;
+  "") echo "usage: wallpaper <file> | --pick | --restore"; exit 1 ;;
+  we:*) file=$1 ;;
+  *) file=$(realpath "$1") ;;
+esac
+if [[ "$file" == we:* ]]; then
+  [ -f "$(wedir "${file#we:}")/project.json" ] || { notify-send "wallpaper" "Workshop item not found: ${file#we:}"; exit 1; }
+else
+  [ -f "$file" ] || { notify-send "wallpaper" "Not found: $file"; exit 1; }
+fi
+prev=$(cat "$STATE" 2>/dev/null)
+echo "$file" > "$STATE"
+
+pkill -x mpvpaper; pkill -x swaybg; pkill -x linux-wallpaper; sleep 0.2   # (comm is cut to 15 chars)
+if [[ "$file" == we:* ]]; then
+  # Wallpaper Engine scene/video/web wallpaper (silent, paused under fullscreen apps)
+  out=$(niri msg -j outputs | python3 -c 'import json,sys;print(next(iter(json.load(sys.stdin))))')
+  # full-resolution still of the scene for MacShell / MacLock (the workshop preview is a small square)
+  rm -f "$HOME/.cache/wallpaper-full.png"
+  setsid -f linux-wallpaperengine --screen-root "$out" --bg "$(wedir "${file#we:}")" --scaling fill \
+    --layer background --fps 60 --silent --screenshot "$HOME/.cache/wallpaper-full.png" --screenshot-delay 120 >/dev/null 2>&1
+  # web wallpapers / presets can crash the engine: if it died, say so and go back to the previous one
+  ( sleep 3
+    [ "$(cat "$STATE")" = "$file" ] || exit 0          # another wallpaper was picked meanwhile
+    pgrep -x linux-wallpaper >/dev/null && exit 0
+    notify-send "wallpaper" "linux-wallpaperengine can't run this one (web wallpapers crash). Restoring the previous wallpaper."
+    [ -n "$prev" ] && [ "$prev" != "$file" ] && exec "$0" "$prev" ) </dev/null >/dev/null 2>&1 &
+  disown
+elif [[ "${file,,}" =~ $IMAGE_RE ]]; then
+  # Static: swaybg (no decoding cost)
+  setsid -f swaybg -o '*' -m fill -i "$file" >/dev/null 2>&1
+else
+  # Live: mpvpaper, NVIDIA hardware decoding, no audio, looped, paused when fully covered
+  setsid -f mpvpaper -p -o "no-audio loop hwdec=auto-safe panscan=1.0 profile=fast video-sync=display-resample" \
+    '*' "$file" >/dev/null 2>&1
+fi
+
+# Pywal: a fixed theme if ~/.config/wal/fixed-theme names one (e.g. "matcha"),
+# otherwise generate colors from a frame of the video (or the image itself)
+FIXED="$HOME/.config/wal/fixed-theme"
+if [ -s "$FIXED" ]; then
+  wal -q -n --theme "$(head -1 "$FIXED")"
+else
+  src=$file
+  if [[ "$file" == we:* ]]; then   # colours from the workshop preview image
+    d=$(wedir "${file#we:}"); src="$d/$(weinfo "$d/project.json" | cut -f1)"
+  fi
+  # -ss 2 on a still image (WE previews) exits 0 but writes nothing, so check the output
+  rm -f "$FRAME"
+  ffmpeg -loglevel error -y -ss 2 -i "$src" -frames:v 1 "$FRAME" 2>/dev/null
+  [ -s "$FRAME" ] || ffmpeg -loglevel error -y -i "$src" -frames:v 1 "$FRAME"
+  wal -q -n -i "$FRAME"   # -n: don't set wallpaper, mpvpaper does that
+fi
+
+# Apply colors everywhere
+# niri window borders follow the palette (niri hot-reloads the file)
+c4=$(sed -n 's/^color4=.\(#[0-9a-fA-F]*\).*/\1/p' ~/.cache/wal/colors.sh)
+c8=$(sed -n 's/^color8=.\(#[0-9a-fA-F]*\).*/\1/p' ~/.cache/wal/colors.sh)
+if [ -n "$c4" ] && [ -n "$c8" ]; then
+  sed -i -E "s/^( *active-color \")#[0-9a-fA-F]+/\1$c4/; s/(inactive-color \")#[0-9a-fA-F]+/\1$c8/" ~/.config/niri/cfg/layout.kdl
+fi
+~/.local/bin/waybar-peek --reload 2>/dev/null || pkill -SIGUSR2 -x waybar   # reload waybar css (via peek daemon if running)
+pkill -SIGUSR2 -x ghostty 2>/dev/null     # ghostty reloads config (pywal colors)
+pkill -x dunst; setsid -f dunst >/dev/null 2>&1
+pkill -x swayosd-server; setsid -f swayosd-server >/dev/null 2>&1   # reload OSD colors
+command -v pywalfox >/dev/null && pywalfox update 2>/dev/null
+~/.local/bin/luciole-wal 2>/dev/null       # Luciole palette (live-reloaded by Luciole)
+exit 0

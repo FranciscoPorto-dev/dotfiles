@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Switch the top bar style.
+#   bar-mode island   dynamic island (Quickshell, animated; ~/.config/quickshell/island)
+#   bar-mode island-waybar  older Waybar version of the island
+#   bar-mode peek     full bar, hidden; appears on workspace change and pushes windows down
+#   bar-mode full     full bar, always visible (reserves its space)
+#   bar-mode macshell MacShell: macOS menu bar + Dock + notifications (niri port, ~/.local/share/macshell-niri); stops dunst
+#   bar-mode          show current mode
+#   bar-mode --start  start the saved mode (used by niri at login)
+MODEF="$HOME/.config/waybar/mode"
+M="$HOME/.config/waybar/modes"
+RUN="${XDG_RUNTIME_DIR:-/tmp}"
+cur=$(cat "$MODEF" 2>/dev/null || echo island)
+case "${1:-}" in
+  "") echo "$cur"; exit 0 ;;
+  --start) mode=$cur ;;
+  island|island-waybar|peek|full|macshell) mode=$1; echo "$mode" > "$MODEF" ;;
+  *) echo "usage: bar-mode [island|island-waybar|peek|full|macshell|--start]"; exit 1 ;;
+esac
+# stop whatever is running
+[ -f "$RUN/waybar-peek.pid" ] && kill "$(cat "$RUN/waybar-peek.pid")" 2>/dev/null
+rm -f "$RUN/waybar-peek.pid" "$RUN/waybar-island.pid"
+pkill -x waybar; pkill -fx "qs -c island"; pkill -x quickshell
+pkill -f "/macshell-start" ; pkill -fx "qs -c MacShell"; sleep 0.3
+# MacShell is the notification server in its mode; every other mode uses dunst
+if [ "$mode" = macshell ]; then pkill -x dunst; else pgrep -x dunst >/dev/null || setsid -f dunst >/dev/null 2>&1; fi
+case "$mode" in
+  island)
+    if command -v qs >/dev/null; then setsid -f qs -c island >/dev/null 2>&1
+    else setsid -f waybar -c "$M/island/config.jsonc" -s "$M/island/style.css" >/dev/null 2>&1; fi ;;
+  island-waybar) setsid -f waybar -c "$M/island/config.jsonc" -s "$M/island/style.css" >/dev/null 2>&1 ;;
+  peek)   setsid -f "$HOME/.local/bin/waybar-peek" >/dev/null 2>&1 ;;
+  full)   setsid -f waybar -c "$M/full/config.jsonc" -s "$M/full/style.css" >/dev/null 2>&1 ;;
+  macshell) setsid -f "$HOME/.local/bin/macshell-start" >/dev/null 2>&1 ;;
+esac

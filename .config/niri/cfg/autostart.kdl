@@ -1,0 +1,16 @@
+// ────────────── Startup Applications ──────────────
+    spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+    spawn-sh-at-startup "~/.local/bin/wallpaper --restore"
+    spawn-at-startup "~/.local/bin/bar-mode" "--start"  // top bar: `bar-mode island` or `bar-mode peek`
+    spawn-at-startup "~/.local/bin/accent-ui"  // press-and-hold accent picker popup
+    spawn-sh-at-startup "[ \"$(cat ~/.config/waybar/mode 2>/dev/null)\" = macshell ] || dunst"  // MacShell mode owns notifications itself
+    // spawn-at-startup "swayosd-server"  // MacShell draws the volume / brightness OSD
+    // spawn-sh-at-startup "command -v vicinae >/dev/null && vicinae server"  // Vicinae off: MacShell Spotlight on Mod+Space
+    // Screensaver: after 5 min idle, lock with an OLED-safe video. No screen-off, no suspend.
+    // (apps playing video/fullscreen inhibit idle automatically)
+    // swayidle replaced by hypridle (2026-11-28) so a Vesktop call does not block the screensaver;
+    // config: ~/.config/hypr/hypridle.conf, logic: ~/.local/bin/idle-guard
+    // spawn-sh-at-startup "swayidle -w timeout 300 '~/.local/bin/screensaver --idle' before-sleep '~/.local/bin/screensaver' after-resume 'sleep 3; ~/.local/bin/bar-mode --start'"
+    spawn-at-startup "hypridle"
+    spawn-at-startup "~/.local/bin/pip-sticky"  // YouTube mini player follows you to every workspace
+    spawn-at-startup "~/.local/bin/temp-watch"  // notify when CPU/GPU run hot

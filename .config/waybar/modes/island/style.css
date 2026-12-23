@@ -1,0 +1,32 @@
+/* Dynamic island: pure black pill (OLED pixels off), matcha text, white hairline border */
+@import url("/home/franciscoc/.cache/wal/colors-waybar.css");
+
+* {
+  font-family: "Hack Nerd Font", "Hack Nerd Font Mono", monospace, "Noto Color Emoji";
+  font-size: 14px;
+  min-height: 0;
+  border: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+window#waybar { background: transparent; }
+
+#custom-island {
+  background: #000000;
+  color: alpha(@color7, 0.8);
+  border: 1px solid alpha(#ffffff, 0.75);
+  border-radius: 12px;
+  padding: 0 16px;
+  min-width: 120px;
+  transition: all 250ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+#custom-island.expanded { padding: 0 26px; }
+#custom-island.music    { color: @color7; }
+#custom-island.stats    { color: alpha(@color7, 0.9); }
+
+/* OLED: drift a few pixels every 3 minutes so nothing sits on the same subpixels */
+#custom-island.shift-0 { margin-left: 0;    margin-right: 0; }
+#custom-island.shift-1 { margin-left: 8px;  margin-right: 0; }
+#custom-island.shift-2 { margin-left: 0;    margin-right: 8px; }
+#custom-island.shift-3 { margin-left: 4px;  margin-right: 4px; }

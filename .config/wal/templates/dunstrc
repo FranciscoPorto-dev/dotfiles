@@ -1,0 +1,28 @@
+[global]
+    font = NotoSans Nerd Font 11
+    origin = top-right
+    offset = (12, 12)
+    width = 350
+    frame_width = 2
+    corner_radius = 8
+    padding = 10
+    horizontal_padding = 12
+    separator_color = frame
+    icon_position = left
+    max_icon_size = 48
+    background = "{background}"
+    foreground = "{foreground}"
+    frame_color = "{color1}"
+    highlight = "{color4}"
+    progress_bar_frame_width = 0
+    progress_bar_corner_radius = 4
+
+[urgency_low]
+    timeout = 4
+
+[urgency_normal]
+    timeout = 6
+
+[urgency_critical]
+    frame_color = "{color3}"
+    timeout = 0

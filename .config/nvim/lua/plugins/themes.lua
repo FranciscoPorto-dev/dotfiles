@@ -95,14 +95,11 @@ return {
         -- for configuration options
       })
     end,
-
-    -- optionally set the colorscheme within lazy config
-    init = function()
-      vim.cmd("colorscheme poimandres")
-    end,
   },
   {
-    "sho-87/kanagawa-paper.nvim",
+    "thesimonho/kanagawa-paper",
+    name = "kanagawa-paper.nvim",
+    branch = "neovim",
     lazy = false,
     priority = 1000,
     opts = {},
@@ -128,11 +125,8 @@ return {
   },
   {
     "rjshkhr/shadow.nvim",
+    lazy = false,
     priority = 1000,
-    config = function()
-      vim.opt.termguicolors = true
-      vim.cmd.colorscheme("shadow")
-    end,
   },
   {
     "kdheepak/monochrome.nvim",
@@ -148,7 +142,6 @@ return {
       require("black-metal").setup({
         -- optional configuration here
       })
-      require("black-metal").load()
     end,
   },
 }

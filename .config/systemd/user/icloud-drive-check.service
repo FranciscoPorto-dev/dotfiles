@@ -1,0 +1,7 @@
+[Unit]
+Description=Check that the iCloud sign-in still works
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/icloud check
+SuccessExitStatus=1

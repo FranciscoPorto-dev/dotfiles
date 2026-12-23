@@ -1,0 +1,35 @@
+    layout {
+        gaps 20 // Bread: gappih/gappiv 20
+        center-focused-column "never" // Don’t auto-center focused column
+        default-column-width { proportion 0.5; } // two windows fit side by side, so focus-follows-mouse works without edge scrolling
+
+        background-color "transparent" // lets mpvpaper show through
+
+        preset-column-widths {
+            proportion 0.33333
+            proportion 0.5
+            proportion 0.66667
+        }
+
+        // dwm-style (Bread's borderpx = 1): thin, low-contrast border instead of niri's 4px blue ring
+        focus-ring { off; }
+        border {
+            on
+            width 2
+            active-color "#C1C1BF"  // pywal color4, set by ~/.local/bin/wallpaper
+            inactive-color "#665353"  // pywal color8
+            urgent-color "#e0af68"
+        }
+
+        // tabbed columns (Super+Shift+W): visible tab strip in the same palette
+        tab-indicator {
+            width 4
+            gap 4
+            length total-proportion=1.0
+            position "left"
+            active-color "#C1C1BF"
+            inactive-color "#665353"
+        }
+
+        struts { left 10; right 10; bottom 10; top 10; } // waybar auto-hides and overlays when shown // ~30px outer gap like her gappov
+    }

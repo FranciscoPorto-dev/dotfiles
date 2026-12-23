@@ -1,0 +1,17 @@
+[Unit]
+Description=iCloud Drive at ~/iCloud (rclone)
+After=graphical-session.target
+StartLimitIntervalSec=10min
+StartLimitBurst=4
+
+[Service]
+Type=notify
+Environment="RCLONE_PASSWORD_COMMAND=secret-tool lookup app rclone-config"
+ExecStart=/usr/bin/rclone mount icloud: %h/iCloud --vfs-cache-mode full --vfs-cache-max-size 10G --vfs-cache-max-age 720h --dir-cache-time 2m --vfs-write-back 5s --umask 077 --log-level NOTICE
+ExecStop=/usr/bin/fusermount3 -u %h/iCloud
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=60
+
+[Install]
+WantedBy=graphical-session.target

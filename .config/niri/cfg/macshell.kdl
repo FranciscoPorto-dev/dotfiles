@@ -1,0 +1,27 @@
+// ────────────── MacShell (niri port, ~/.local/share/macshell-niri) ──────────────
+// Turn on with `bar-mode macshell`, back with `bar-mode island`. The binds below do nothing while MacShell is off.
+binds {
+    Mod+Space        hotkey-overlay-title="MacShell: Spotlight" { spawn-sh "qs -c MacShell ipc call spotlight toggle"; }
+    Mod+V            hotkey-overlay-title="MacShell: Clipboard" { spawn-sh "qs -c MacShell ipc call spotlight clipboard"; }
+    Mod+Semicolon    hotkey-overlay-title="MacShell: Emoji" { spawn-sh "qs -c MacShell ipc call spotlight emoji"; }
+    Mod+Z            hotkey-overlay-title="MacShell: Settings" { spawn-sh "qs -c MacShell ipc call settings toggle"; }
+    Alt+Tab          hotkey-overlay-title="MacShell: App switcher" { spawn-sh "qs -c MacShell ipc call switcher next"; }
+    Alt+Shift+Tab    hotkey-overlay-title=null { spawn-sh "qs -c MacShell ipc call switcher prev"; }
+    Ctrl+Alt+W       hotkey-overlay-title="MacShell: Wallpapers" { spawn-sh "qs -c MacShell ipc call wallpapers toggle"; }
+    Print            hotkey-overlay-title="MacShell: Screenshot region" { spawn-sh "qs -c MacShell ipc call screenshot region"; }
+    Mod+Ctrl+L       hotkey-overlay-title="MacLock" { spawn-sh "sh ~/.config/quickshell/MacLock/lock-via-ipc.sh"; }
+}
+
+// MacShell's own windows float, centred
+window-rule {
+    match app-id="^org\\.quickshell$" title="^(macshell Settings|Clock|About This Linux|Install Dependencies)$"
+    open-floating true
+    open-focused true
+}
+
+// the dock / bar / spotlight draw their own Liquid Glass: no niri blur needed. Desktop icons + widgets stay with
+// the wallpaper in the overview.
+layer-rule {
+    match namespace="^mac(desktop|widgets|wall)$"
+    place-within-backdrop true
+}

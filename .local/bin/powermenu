@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Simple session menu (replaces Noctalia's)
+choice=$(printf '󰌾  Lock\n󰍃  Logout\n󰜉  Reboot\n󰐥  Shutdown\n󰤄  Sleep' | fuzzel --dmenu --prompt 'session › ' --lines 5) || exit 0
+case "$choice" in
+  *Lock)     ~/.local/bin/lockscreen ;;
+  *Logout)   niri msg action quit --skip-confirmation ;;
+  *Reboot)   systemctl reboot ;;
+  *Shutdown) systemctl poweroff ;;
+  *Sleep)    ~/.local/bin/nap ;;  # stays on Tailscale (real suspend kills the network)
+esac

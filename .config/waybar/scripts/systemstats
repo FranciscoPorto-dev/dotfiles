@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Port of BreadOnPenguins/scripts statusbar/systemstats (output format + thresholds) for waybar
+ico() { printf "<span font_family='Hack Nerd Font Mono'>%s</span>" "$1"; }
+CPU_TEMP=$(sensors 2>/dev/null | awk '/^Tctl|^Tdie|^Package id 0|^Core 0/ {gsub(/[+°C]/,""); for(i=1;i<=NF;i++) if($i ~ /^[0-9]+(\.[0-9]+)?$/){sub(/\..*/,"",$i); print $i; exit}}')
+GPU_TEMP=$(nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader 2>/dev/null | cut -d. -f1)
+MEM=$(free -m | awk '/^Mem/ {printf "%.1f", $3/1024}')
+: "${CPU_TEMP:=N/A}" "${GPU_TEMP:=N/A}"
+gi="󰢮"; ci="󰍛"
+[[ $GPU_TEMP =~ ^[0-9]+$ ]] && (( GPU_TEMP > 71 )) && gi=""
+[[ $CPU_TEMP =~ ^[0-9]+$ ]] && (( CPU_TEMP > 75 )) && ci=""
+echo "$(ico "$gi") ${GPU_TEMP}°C  $(ico "$ci") ${CPU_TEMP}°C   ${MEM}g"

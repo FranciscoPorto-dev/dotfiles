@@ -46,7 +46,7 @@ return {
     -- Set menu
     dashboard.section.buttons.val = {
       dashboard.button("e", "  > New file", ":ene <BAR> startinsert <CR>"),
-      dashboard.button("f", "  > Find file", ":cd $HOME/Workspace | Telescope find_files<CR>"),
+      dashboard.button("f", "  > Find file", ":lua if vim.fn.isdirectory(vim.env.HOME .. '/Workspace') == 1 then vim.cmd.cd('$HOME/Workspace') end; vim.cmd('Telescope find_files')<CR>"),
       dashboard.button("r", "  > Recent", ":Telescope oldfiles<CR>"),
       dashboard.button("s", "  > Settings", ":e $MYVIMRC | :cd %:p:h | split . | wincmd k | pwd<CR>"),
       dashboard.button("q", "  > Quit NVIM", ":qa<CR>"),

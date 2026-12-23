@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "OLED Black",
+  "version": "1.0",
+  "description": "True-black Chromium theme for OLED, tuned for vertical tabs",
+  "theme": {
+    "colors": {
+      "frame":                       [0, 0, 0],
+      "frame_inactive":              [0, 0, 0],
+      "frame_incognito":             [0, 0, 0],
+      "frame_incognito_inactive":    [0, 0, 0],
+      "background_tab":              [0, 0, 0],
+      "background_tab_inactive":     [0, 0, 0],
+      "background_tab_incognito":    [0, 0, 0],
+      "toolbar":                     [14, 14, 14],
+      "toolbar_text":                [194, 196, 198],
+      "toolbar_button_icon":         [150, 150, 150],
+      "tab_text":                    [214, 214, 214],
+      "tab_background_text":         [110, 110, 110],
+      "tab_background_text_inactive":[90, 90, 90],
+      "tab_background_text_incognito":[110, 110, 110],
+      "bookmark_text":               [150, 150, 150],
+      "omnibox_background":          [22, 22, 22],
+      "omnibox_text":                [214, 214, 214],
+      "ntp_background":              [0, 0, 0],
+      "ntp_text":                    [160, 160, 160],
+      "ntp_link":                    [207, 166, 96],
+      "ntp_header":                  [0, 0, 0],
+      "button_background":           [0, 0, 0, 0]
+    },
+    "tints": {
+      "buttons": [-1, -1, 0.6]
+    },
+    "properties": {
+      "ntp_background_alignment": "center"
+    }
+  }
+}

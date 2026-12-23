@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# macOS-style WhatsApp: focus the existing window if open, otherwise launch it.
+APP_ID="chrome-web.whatsapp.com__-Default"
+id=$(niri msg -j windows | python3 -c "import json,sys
+for w in json.load(sys.stdin):
+    if w['app_id']=='$APP_ID': print(w['id']); break")
+if [ -n "$id" ]; then
+    exec niri msg action focus-window --id "$id"
+else
+    exec chromium --app=https://web.whatsapp.com "$@"
+fi

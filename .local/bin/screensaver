@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# OLED-friendly screensaver + lock (2026-12-01): Quickshell lock screen (~/.config/quickshell/lock)
+# playing a random video from ~/Videos/Screensavers. Password required: start typing and a box pops
+# up; the eye button / Tab shows what you typed.
+#   screensaver          lock now (password needed immediately)
+#   screensaver --idle   started by idle-guard: for 5 s any key/mouse movement dismisses it
+# Fallback if quickshell is missing or fails to start: swaylock-plugin (password, no reveal).
+pgrep -f '^qs -c lock' >/dev/null && exit 0
+pgrep -x swaylock-plugin >/dev/null && exit 0
+dir="$HOME/Videos/Screensavers"
+vid=$(find "$dir" -maxdepth 1 -type f \( -name '*.mp4' -o -name '*.mkv' -o -name '*.webm' \) 2>/dev/null | shuf -n1)
+grace=0; [ "$1" = "--idle" ] && grace=5
+if command -v qs >/dev/null; then
+  LOCK_PAM="$([ -f /etc/pam.d/qslock ] && echo qslock || echo swaylock)" LOCK_VIDEO="$vid" LOCK_GRACE="$grace" qs -c lock && exit 0
+  # qs exits 0 only after a successful unlock; anything else falls through to swaylock
+fi
+exec "$HOME/.local/bin/lockscreen-static"

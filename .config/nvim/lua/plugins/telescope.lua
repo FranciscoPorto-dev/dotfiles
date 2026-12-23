@@ -5,7 +5,7 @@ return {
 	{
 		"nvim-telescope/telescope.nvim",
     priority=2000,
-		tag = "0.1.5",
+		version = "*",
 		dependencies = {
         "nvim-lua/plenary.nvim",
         "andrew-george/telescope-themes",

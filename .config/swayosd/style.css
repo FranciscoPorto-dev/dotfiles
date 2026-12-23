@@ -1,0 +1,41 @@
+/* swayosd style — colors come from pywal (regenerated on wallpaper change) */
+@import url("file:///home/franciscoc/.cache/wal/colors-waybar.css");
+
+window#osd {
+  border-radius: 999px;
+  border: 2px solid alpha(@color4, 0.6);
+  background: alpha(@background, 0.92);
+}
+
+window#osd #container {
+  margin: 14px 20px;
+}
+
+window#osd image,
+window#osd label {
+  color: @foreground;
+}
+
+window#osd progressbar,
+window#osd segmentedprogress {
+  min-height: 6px;
+  border-radius: 999px;
+}
+
+window#osd trough {
+  min-height: 6px;
+  border-radius: 999px;
+  background: alpha(@color8, 0.5);
+}
+
+window#osd progress {
+  min-height: 6px;
+  border-radius: 999px;
+  background: @color4;
+}
+
+window#osd image:disabled,
+window#osd label:disabled,
+window#osd progressbar:disabled progress {
+  opacity: 0.5;
+}

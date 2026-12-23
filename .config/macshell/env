@@ -1,0 +1,5 @@
+# MacShell environment (read by macshell-start)
+export QS_ICON_THEME=MacOS-Like-Dark
+export MACLOCK_PAM=qslock
+# SF Pro if it is installed, otherwise Inter (fontconfig alias)
+export MACLOCK_FONT="SF Pro Text"

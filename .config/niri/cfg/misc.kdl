@@ -1,0 +1,35 @@
+    prefer-no-csd
+    screenshot-path null
+
+    environment {
+        QT_QPA_PLATFORM "wayland"
+        QT_QPA_PLATFORMTHEME "gtk3"
+        QT_WAYLAND_DISABLE_WINDOWDECORATION "1"
+        XDG_CURRENT_DESKTOP "niri"
+        XDG_SESSION_TYPE "wayland"
+        // NVIDIA hardware video decoding (VA-API -> NVDEC)
+        LIBVA_DRIVER_NAME "nvidia"
+        NVD_BACKEND "direct"
+        // Electron apps (Discord, Cursor, Claude) native Wayland
+        ELECTRON_OZONE_PLATFORM_HINT "wayland"
+    }
+
+    cursor {
+        xcursor-theme "capitaine-cursors"
+        xcursor-size 40
+    }
+
+    blur {
+        passes 2        // more passes = stronger blur (default: 3)
+        offset 3.0      // sample distance per pass (default: 3.0)
+        noise 0.03      // grain overlay (default: 0.02)
+        saturation 1.0  // color saturation boost (default: 1.5)
+    }
+
+    debug {
+        honor-xdg-activation-with-invalid-serial
+    }
+
+    hotkey-overlay {
+       skip-at-startup
+    }

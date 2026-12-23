@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# pip-sticky: keep picture-in-picture (mini player) windows on every niri workspace.
+# niri has no native "sticky" windows, so on every workspace switch we move the
+# PiP window(s) onto the newly focused workspace without stealing focus.
+# Started from ~/.config/niri/cfg/autostart.kdl.
+
+PIP_RE='^(picture[- ]in[- ]picture)$'
+
+pip_ids() {
+    niri msg -j windows | jq -r --arg re "$PIP_RE" \
+        '.[] | select(.is_floating and (.title // "" | test($re; "i"))) | .id'
+}
+
+follow() {
+    local ws_id=$1 idx
+    idx=$(niri msg -j workspaces | jq -r --argjson id "$ws_id" '.[] | select(.id == $id) | .idx')
+    [ -n "$idx" ] || return
+    for win in $(pip_ids); do
+        niri msg action move-window-to-workspace --window-id "$win" --focus false "$idx" >/dev/null 2>&1
+    done
+}
+
+# single instance
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/pip-sticky.lock"
+flock -n 9 || exit 0
+
+while true; do
+    niri msg -j event-stream 2>/dev/null | while read -r ev; do
+        case "$ev" in
+            '{"WorkspaceActivated":'*'"focused":true'*)
+                follow "$(jq -r '.WorkspaceActivated.id' <<<"$ev")" ;;
+        esac
+    done
+    sleep 1   # niri restarted / stream dropped: reconnect
+done

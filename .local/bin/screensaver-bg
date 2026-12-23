@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Background for swaylock-plugin: plays the screensaver video and restarts mpvpaper if it dies
+# (it segfaulted after every resume from suspend, leaving a black lock screen).
+# Only loops while the lock screen is up: an orphaned loop kept respawning mpvpaper on the
+# desktop after unlocking, which made the screen flash black every second or two.
+vid="$1"
+while pgrep -x swaylock-plugin >/dev/null; do
+  mpvpaper -o 'no-audio loop hwdec=nvdec-copy,auto-safe panscan=1.0 msg-level=all=no' '*' "$vid"
+  sleep 1
+done

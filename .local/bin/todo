@@ -1,0 +1,11 @@
+#!/bin/sh
+# Toggle the Quickshell todo widget (Super+Shift+T). List lives in ~/todo.md.
+#   todo            toggle the widget
+#   todo add TEXT   append a task from the shell
+#   todo ls         print the list
+F="$HOME/todo.md"
+case "$1" in
+  add) shift; [ -f "$F" ] || printf '# Todo\n\n' > "$F"; printf -- '- [ ] %s\n' "$*" >> "$F" ;;
+  ls)  [ -f "$F" ] && cat "$F" ;;
+  *)   pkill -f '^qs -c todo' && exit 0; exec qs -c todo ;;
+esac

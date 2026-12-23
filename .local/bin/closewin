@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Super+W: close the focused window. Browsers ask first (easy to lose a pile of tabs).
+BROWSERS='^(seafari|firefox|librewolf|zen|ardia|chromium|google-chrome|brave-browser|org\.qutebrowser\.qutebrowser)$'
+win=$(niri msg -j focused-window) || exit 0
+[ "$win" = "null" ] && exit 0
+app=$(jq -r '.app_id // ""' <<<"$win")
+id=$(jq -r '.id' <<<"$win")
+title=$(jq -r '.title // ""' <<<"$win" | cut -c1-50)
+if [[ ${app,,} =~ $BROWSERS ]]; then
+  ans=$(printf 'No, keep it open\nYes, close %s\n' "$app" | \
+        fuzzel --dmenu --lines 2 --width 40 --prompt "Close \"$title\"? ") || exit 0
+  [[ $ans == Yes* ]] || exit 0
+fi
+niri msg action close-window --id "$id"

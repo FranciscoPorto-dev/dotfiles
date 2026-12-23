@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Volume / mic / brightness keys -> swayosd (changes the value and shows the OSD).
+# Usage: volume up | down | mute | mic-mute | bright-up | bright-down
+set -u
+
+# Make sure the OSD server is running (e.g. after a crash)
+pgrep -x swayosd-server >/dev/null || { setsid -f swayosd-server >/dev/null 2>&1; sleep 0.2; }
+
+case "${1:-}" in
+    up)          swayosd-client --output-volume=+5 --max-volume 100 ;;
+    down)        swayosd-client --output-volume=-5 ;;
+    mute)        swayosd-client --output-volume mute-toggle ;;
+    mic-mute)    swayosd-client --input-volume mute-toggle ;;
+    bright-up)   swayosd-client --brightness=+5 ;;
+    bright-down) swayosd-client --brightness=-5 ;;
+    *) echo "usage: volume up|down|mute|mic-mute|bright-up|bright-down" >&2; exit 1 ;;
+esac

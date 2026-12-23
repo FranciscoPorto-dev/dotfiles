@@ -1,0 +1,98 @@
+    window-rule {
+        geometry-corner-radius 20 // Set every window radius to 20
+        clip-to-geometry true
+        // the border/focus ring is drawn as a solid fill behind windows by default, which shows
+        // through see-through windows (Cursor, Ghostty) and changed their color on focus/hover
+        draw-border-with-background false
+    }
+
+    window-rule {
+        background-effect {
+          blur true
+          xray false
+        }
+    }
+
+    // if you use steam you will probably like these
+    window-rule {
+        match app-id="steam"
+        exclude title=r#"^[Ss]team$"#
+        open-floating true
+    }
+
+    window-rule {
+       match app-id="steam" title=r#"^notificationtoasts_\d+_desktop$"#
+       default-floating-position x=10 y=10 relative-to="bottom-right"
+       open-focused false
+    }
+
+    layer-rule {
+        match namespace="^mpvpaper"
+        place-within-backdrop true
+    }
+
+    layer-rule {
+        match namespace="^(waybar|notifications|launcher)$"
+        background-effect {
+          xray false
+          // blur false
+        }
+    }
+
+    // Vicinae launcher: blurred, like Raycast
+    layer-rule {
+        match namespace="^vicinae"
+        background-effect { blur true; xray false; }
+    }
+
+    // Cursor editor: see-through to the wallpaper (blur off so the wallpaper stays sharp)
+    window-rule {
+        match app-id="^cursor$"
+        opacity 0.95
+        background-effect {
+            blur false
+        }
+    }
+
+    // WhatsApp (Chromium app window): opens as a half-width column, like a chat app
+    window-rule {
+        match app-id=r#"^chrome-web\.whatsapp\.com__-Default$"#
+        default-column-width { proportion 0.5; }
+    }
+
+    // Mini player (Chromium/Firefox picture-in-picture): floating in the bottom-right corner,
+    // never steals focus. ~/.local/bin/pip-sticky moves it along to every workspace you switch to.
+    window-rule {
+        match title=r#"(?i)^picture[- ]in[- ]picture$"#
+        open-floating true
+        open-focused false
+        default-column-width { fixed 640; }
+        default-window-height { fixed 360; }
+        default-floating-position x=24 y=24 relative-to="bottom-right"
+        geometry-corner-radius 14
+        background-effect { blur false; }
+    }
+
+// Recordly: its welcome screen, recording bar and pop-ups are fixed-size windows; tiling stretched them.
+// The editor (title "Recordly") opens big and floating.
+window-rule {
+    match app-id="^recordly$"
+    open-floating true
+}
+window-rule {
+    match app-id="^recordly$" title="^Recordly$"
+    default-column-width { proportion 0.8; }
+    default-window-height { proportion 0.85; }
+}
+
+// OpenScreen's recording toolbar is a transparent window: no blur, border, ring or shadow,
+// so only the toolbar itself shows instead of a blurred box around it.
+window-rule {
+    match app-id="^openscreen$" title="^openscreen$"
+    background-effect { blur false; }
+    border { off; }
+    focus-ring { off; }
+    shadow { off; }
+    geometry-corner-radius 0
+    clip-to-geometry false
+}

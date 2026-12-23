@@ -1,0 +1,5 @@
+#!/bin/sh
+# Toggle the Quickshell control centre. Usage: control [wifi|bt|sound]
+# Pressing the same shortcut again closes it.
+pkill -f '^qs -c control' && exit 0
+CONTROL_TAB="${1:-wifi}" exec qs -c control

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Called by hypridle after 5 min of no input. Starts the screensaver unless a media player
+# (browser video, mpv, Spotify...) is Playing. Vesktop/Discord and wallpaper players don't count,
+# so being idle in a call still triggers the screensaver. Re-checks every 20s while media plays.
+pidf="${XDG_RUNTIME_DIR:-/tmp}/idle-guard.pid"
+ignore='vesktop|discord|vencord|mpvpaper|wallpaper'
+
+media_playing() {
+  pgrep -x mpv >/dev/null && return 0   # mpv has no MPRIS plugin here; an open mpv = watching
+  playerctl -l 2>/dev/null | grep -viE "$ignore" | while read -r p; do
+    [ "$(playerctl -p "$p" status 2>/dev/null)" = Playing ] && echo yes && break
+  done | grep -q yes
+}
+
+case "$1" in
+  start)
+    [ -f "$pidf" ] && kill "$(cat "$pidf")" 2>/dev/null
+    (
+      while media_playing; do sleep 20; done
+      setsid -f "$HOME/.local/bin/screensaver" --idle
+      rm -f "$pidf"
+    ) &
+    echo $! > "$pidf" ;;
+  stop)
+    [ -f "$pidf" ] && kill "$(cat "$pidf")" 2>/dev/null; rm -f "$pidf" ;;
+  check)
+    media_playing && echo "media playing -> screensaver waits" || echo "no media -> screensaver would start" ;;
+esac
